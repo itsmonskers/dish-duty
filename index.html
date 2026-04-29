@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dish Duty — Family Edition</title>
+
+  <!-- Supabase JS (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ═══════════════════════════════════════════════
+       DESIGN TOKENS
+    ═══════════════════════════════════════════════ */
+    :root {
+      --cream:    #faf7f2;
+      --sand:     #f0ebe0;
+      --tan:      #d9cfc0;
+      --brown:    #8b7355;
+      --dark:     #3a2f22;
+      --text:     #4a3f30;
+      --muted:    #9b8e7d;
+      --green:    #6b8f6e;
+      --green-lt: #e8f0e9;
+      --red:      #c0604a;
+      --red-lt:   #f5e8e5;
+      --blue:     #5b7fa6;
+      --blue-lt:  #e5edf5;
+      --amber:    #c8923a;
+      --amber-lt: #fdf3e3;
+      --shadow:   0 2px 12px rgba(58,47,34,.09);
+      --shadow-md:0 4px 24px rgba(58,47,34,.13);
+      --radius:   14px;
+      --radius-sm:8px;
+      --font-head:"Lora", Georgia, serif;
+      --font-body:"DM Sans", system-ui, sans-serif;
+    }
+
+    /* ═══════════════════════════════════════════════
+       RESET & BASE
+    ═══════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      background: var(--cream);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    img { max-width: 100%; display: block; }
+    button { cursor: pointer; font-family: var(--font-body); }
+    input, select, textarea { font-family: var(--font-body); }
+
+    /* ═══════════════════════════════════════════════
+       UTILITY
+    ═══════════════════════════════════════════════ */
+    .hidden   { display: none !important; }
+    .sr-only  { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+    .txt-muted{ color: var(--muted); }
+    .txt-green{ color: var(--green); }
+    .txt-red  { color: var(--red);   }
+    .txt-amber{ color: var(--amber); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 10px; border-radius: 20px;
+      font-size: 12px; font-weight: 600; letter-spacing: .3px;
+    }
+    .badge-green { background: var(--green-lt); color: var(--green); }
+    .badge-red   { background: var(--red-lt);   color: var(--red);   }
+    .badge-amber { background: var(--amber-lt); color: var(--amber); }
+    .badge-blue  { background: var(--blue-lt);  color: var(--blue);  }
+
+    /* ═══════════════════════════════════════════════
+       LAYOUT — AUTH SCREEN
+    ═══════════════════════════════════════════════ */
+    #auth-screen {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(ellipse at 20% 80%, rgba(107,143,110,.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(200,146,58,.10) 0%, transparent 55%),
+        var(--cream);
+    }
+    .auth-card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 40px 36px;
+      width: 100%; max-width: 400px;
+      animation: fadeUp .4s ease both;
+    }
+    .auth-card .logo {
+      text-align: center; margin-bottom: 28px;
+    }
+    .auth-card .logo h1 {
+      font-family: var(--font-head);
+      font-size: 26px; color: var(--dark);
+      font-weight: 600;
+    }
+    .auth-card .logo p {
+      color: var(--muted); font-size: 13px; margin-top: 4px;
+    }
+    .auth-tabs {
+      display: flex; border-radius: var(--radius-sm);
+      background: var(--sand); padding: 4px;
+      margin-bottom: 24px;
+    }
+    .auth-tab {
+      flex: 1; border: none; background: transparent;
+      padding: 8px; border-radius: 6px;
+      font-size: 14px; font-weight: 500; color: var(--muted);
+      transition: all .2s;
+    }
+    .auth-tab.active {
+      background: #fff; color: var(--dark);
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    }
+
+    /* ═══════════════════════════════════════════════
+       FORM ELEMENTS
+    ═══════════════════════════════════════════════ */
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block; font-size: 13px; font-weight: 500;
+      color: var(--text); margin-bottom: 6px;
+    }
+    .field input, .field select {
+      width: 100%; padding: 10px 14px;
+      border: 1.5px solid var(--tan);
+      border-radius: var(--radius-sm);
+      font-size: 14px; color: var(--dark);
+      background: var(--cream);
+      transition: border-color .2s;
+      outline: none;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--brown);
+      background: #fff;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; padding: 10px 20px;
+      border: none; border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 600;
+      transition: all .18s; text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--dark); color: #fff;
+      box-shadow: 0 2px 8px rgba(58,47,34,.20);
+    }
+    .btn-primary:hover { background: var(--brown); transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--sand); color: var(--text);
+      border: 1.5px solid var(--tan);
+    }
+    .btn-secondary:hover { background: var(--tan); }
+    .btn-danger {
+      background: var(--red-lt); color: var(--red);
+      border: 1.5px solid rgba(192,96,74,.2);
+    }
+    .btn-danger:hover { background: var(--red); color: #fff; }
+    .btn-green {
+      background: var(--green); color: #fff;
+      box-shadow: 0 2px 8px rgba(107,143,110,.25);
+    }
+    .btn-green:hover { background: #5a7d5d; transform: translateY(-1px); }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .btn-full { width: 100%; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+
+    .form-error {
+      background: var(--red-lt); color: var(--red);
+      border-radius: var(--radius-sm); padding: 10px 14px;
+      font-size: 13px; margin-bottom: 16px;
+    }
+    .form-success {
+      background: var(--green-lt); color: var(--green);
+      border-radius: var(--radius-sm); padding: 10px 14px;
+      font-size: 13px; margin-bottom: 16px;
+    }
+
+    /* ═══════════════════════════════════════════════
+       MAIN APP LAYOUT
+    ═══════════════════════════════════════════════ */
+    #app-screen { min-height: 100vh; }
+
+    /* Top Bar */
+    .topbar {
+      background: #fff;
+      border-bottom: 1.5px solid var(--sand);
+      padding: 0 20px;
+      height: 58px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 1px 8px rgba(58,47,34,.06);
+    }
+    .topbar-brand {
+      font-family: var(--font-head);
+      font-size: 18px; font-weight: 600;
+      color: var(--dark);
+    }
+    .topbar-brand span { color: var(--brown); }
+    .topbar-right {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .topbar-user {
+      font-size: 13px; color: var(--muted);
+      max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1.5px solid var(--sand);
+      display: flex;
+      z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      flex: 1; border: none; background: transparent;
+      padding: 10px 4px 8px;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 3px;
+      color: var(--muted); font-size: 11px; font-weight: 500;
+      transition: color .2s;
+    }
+    .nav-btn .nav-icon { font-size: 20px; }
+    .nav-btn.active { color: var(--brown); }
+    .nav-btn.admin-only { display: none; }
+
+    /* Main content */
+    .main-content {
+      padding: 20px 16px 90px;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    /* Section pages */
+    .page { display: none; animation: fadeUp .3s ease both; }
+    .page.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-family: var(--font-head);
+      font-size: 17px; font-weight: 600;
+      color: var(--dark); margin-bottom: 14px;
+    }
+    .section-title {
+      font-family: var(--font-head);
+      font-size: 22px; color: var(--dark);
+      font-weight: 600; margin-bottom: 4px;
+    }
+    .section-sub {
+      color: var(--muted); font-size: 13px; margin-bottom: 20px;
+    }
+
+    /* ═══════════════════════════════════════════════
+       TODAY PAGE
+    ═══════════════════════════════════════════════ */
+    .today-hero {
+      background: linear-gradient(135deg, #3a2f22 0%, #6b5432 100%);
+      border-radius: var(--radius);
+      padding: 24px 22px;
+      margin-bottom: 16px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+    .today-hero::before {
+      content: '🍽️';
+      position: absolute; right: 20px; top: 16px;
+      font-size: 52px; opacity: .15;
+    }
+    .today-hero .label {
+      font-size: 12px; text-transform: uppercase;
+      letter-spacing: 1.5px; opacity: .7; margin-bottom: 4px;
+    }
+    .today-hero .person-name {
+      font-family: var(--font-head);
+      font-size: 30px; font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .today-hero .date-str {
+      font-size: 13px; opacity: .65;
+    }
+    .today-hero .status-pill {
+      display: inline-block; margin-top: 12px;
+      padding: 5px 14px; border-radius: 20px;
+      font-size: 12px; font-weight: 600;
+      background: rgba(255,255,255,.15);
+    }
+    .today-hero.done-hero {
+      background: linear-gradient(135deg, #4a7050 0%, #6b8f6e 100%);
+    }
+
+    /* Progress bar */
+    .progress-wrap { margin: 16px 0 8px; }
+    .progress-label {
+      display: flex; justify-content: space-between;
+      font-size: 12px; color: var(--muted); margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 6px; background: var(--sand);
+      border-radius: 3px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: var(--green);
+      border-radius: 3px;
+      transition: width .4s ease;
+    }
+
+    /* Checklist */
+    .checklist { list-style: none; }
+    .checklist li {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--sand);
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .check-box {
+      width: 22px; height: 22px; min-width: 22px;
+      border: 2px solid var(--tan); border-radius: 6px;
+      appearance: none; cursor: pointer;
+      background: #fff; transition: all .15s;
+    }
+    .check-box:checked {
+      background: var(--green);
+      border-color: var(--green);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 5l2.5 2.5L8 3' stroke='white' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-size: 14px; background-repeat: no-repeat; background-position: center;
+    }
+    .check-label { font-size: 14px; }
+    .check-label.done { text-decoration: line-through; color: var(--muted); }
+
+    /* Photo upload */
+    .photo-upload-area {
+      border: 2px dashed var(--tan);
+      border-radius: var(--radius-sm);
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      margin: 16px 0;
+    }
+    .photo-upload-area:hover { border-color: var(--brown); background: var(--cream); }
+    .photo-upload-area .upload-icon { font-size: 32px; margin-bottom: 8px; }
+    .photo-upload-area p { font-size: 13px; color: var(--muted); }
+    .photo-preview {
+      margin: 12px 0;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      max-height: 220px;
+    }
+    .photo-preview img {
+      width: 100%; object-fit: cover;
+      max-height: 220px;
+    }
+
+    /* Completion message */
+    .completion-msg {
+      text-align: center; padding: 16px;
+    }
+    .completion-msg .emoji { font-size: 42px; margin-bottom: 8px; }
+    .completion-msg h3 {
+      font-family: var(--font-head);
+      font-size: 20px; color: var(--green); margin-bottom: 4px;
+    }
+    .completion-msg p { font-size: 13px; color: var(--muted); }
+
+    /* ═══════════════════════════════════════════════
+       SCHEDULE PAGE
+    ═══════════════════════════════════════════════ */
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+    .week-day {
+      background: #fff;
+      border-radius: var(--radius-sm);
+      padding: 8px 4px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border: 2px solid transparent;
+      position: relative;
+    }
+    .week-day.today-col { border-color: var(--brown); }
+    .week-day.done-col  { background: var(--green-lt); }
+    .week-day.missed-col{ background: var(--red-lt); }
+    .week-day .day-label{
+      font-size: 10px; text-transform: uppercase; letter-spacing: .8px;
+      color: var(--muted); margin-bottom: 4px;
+    }
+    .week-day .day-num  { font-size: 15px; font-weight: 600; color: var(--dark); }
+    .week-day .day-name {
+      font-size: 9px; color: var(--muted);
+      margin-top: 4px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .week-day .day-thumb {
+      width: 36px; height: 36px; border-radius: 6px;
+      object-fit: cover; margin: 6px auto 0;
+    }
+    .week-day .day-status {
+      font-size: 14px; margin-top: 6px;
+    }
+
+    /* ═══════════════════════════════════════════════
+       HISTORY PAGE
+    ═══════════════════════════════════════════════ */
+    .history-item {
+      display: flex; gap: 14px; align-items: flex-start;
+    }
+    .history-thumb {
+      width: 70px; min-width: 70px; height: 70px;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+      background: var(--sand);
+    }
+    .history-thumb-empty {
+      width: 70px; min-width: 70px; height: 70px;
+      border-radius: var(--radius-sm);
+      background: var(--sand);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; color: var(--muted);
+    }
+    .history-info h4 {
+      font-weight: 600; font-size: 15px; color: var(--dark);
+    }
+    .history-info .h-date { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .history-info .h-checks { font-size: 12px; color: var(--muted); }
+
+    /* ═══════════════════════════════════════════════
+       MEMBERS + ADMIN PAGE
+    ═══════════════════════════════════════════════ */
+    .member-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--sand);
+    }
+    .member-row:last-child { border-bottom: none; }
+    .member-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--tan); display: flex; align-items: center;
+      justify-content: center; font-size: 14px; font-weight: 600;
+      color: var(--brown); flex-shrink: 0;
+    }
+    .member-info { flex: 1; margin-left: 10px; }
+    .member-info .m-name { font-weight: 500; font-size: 14px; }
+    .member-info .m-count { font-size: 12px; color: var(--muted); }
+    .member-actions { display: flex; gap: 6px; }
+
+    /* ── Admin Panel ── */
+    .admin-section {
+      border: 1.5px solid rgba(192,96,74,.2);
+      border-radius: var(--radius);
+      padding: 16px;
+      background: #fffaf9;
+      margin-bottom: 14px;
+    }
+    .admin-section .admin-title {
+      font-size: 12px; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--red);
+      font-weight: 600; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .inline-form {
+      display: flex; gap: 8px;
+    }
+    .inline-form input {
+      flex: 1; padding: 8px 12px;
+      border: 1.5px solid var(--tan);
+      border-radius: var(--radius-sm);
+      font-size: 14px; outline: none;
+      background: var(--cream);
+    }
+    .inline-form input:focus { border-color: var(--brown); background: #fff; }
+
+    /* ═══════════════════════════════════════════════
+       LOADING STATE
+    ═══════════════════════════════════════════════ */
+    .loading-overlay {
+      position: fixed; inset: 0;
+      background: var(--cream);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+      z-index: 999;
+    }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--tan);
+      border-top-color: var(--brown);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    .loading-overlay p { font-size: 14px; color: var(--muted); }
+
+    /* ═══════════════════════════════════════════════
+       MODAL
+    ═══════════════════════════════════════════════ */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(58,47,34,.45);
+      z-index: 200;
+      display: flex; align-items: flex-end;
+      animation: fadeIn .2s ease;
+    }
+    .modal {
+      background: #fff;
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 24px 20px;
+      width: 100%;
+      animation: slideUp .25s ease;
+    }
+    .modal h3 {
+      font-family: var(--font-head);
+      font-size: 18px; margin-bottom: 16px;
+    }
+    .modal img { width: 100%; border-radius: var(--radius-sm); margin-bottom: 16px; }
+    .modal-footer { display: flex; gap: 10px; margin-top: 16px; }
+    .modal-footer .btn { flex: 1; }
+
+    /* ═══════════════════════════════════════════════
+       TOAST
+    ═══════════════════════════════════════════════ */
+    .toast-container {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      z-index: 300; width: calc(100% - 32px); max-width: 380px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--dark); color: #fff;
+      border-radius: var(--radius-sm);
+      padding: 12px 16px; font-size: 13px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 8px;
+      animation: slideDown .25s ease, fadeOut .3s ease 2.7s forwards;
+      pointer-events: auto;
+    }
+    .toast.toast-green { background: var(--green); }
+    .toast.toast-red   { background: var(--red);   }
+
+    /* ═══════════════════════════════════════════════
+       ANIMATIONS
+    ═══════════════════════════════════════════════ */
+    @keyframes fadeUp   { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+    @keyframes fadeIn   { from { opacity:0; } to { opacity:1; } }
+    @keyframes slideUp  { from { transform:translateY(40px); opacity:0; } to { transform:none; opacity:1; } }
+    @keyframes slideDown{ from { transform:translateY(-10px); opacity:0; } to { transform:none; opacity:1; } }
+    @keyframes spin     { to { transform: rotate(360deg); } }
+    @keyframes fadeOut  { to { opacity:0; } }
+
+    /* ═══════════════════════════════════════════════
+       RESPONSIVE
+    ═══════════════════════════════════════════════ */
+    @media (min-width: 540px) {
+      .main-content { padding: 24px 20px 100px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     LOADING OVERLAY
+════════════════════════════════════════════ -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <p>Loading Dish Duty…</p>
+</div>
+
+<!-- ════════════════════════════════════════════
+     TOAST CONTAINER
+════════════════════════════════════════════ -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ════════════════════════════════════════════
+     AUTH SCREEN
+════════════════════════════════════════════ -->
+<div id="auth-screen" class="hidden">
+  <div class="auth-card">
+    <div class="logo">
+      <h1>🫧 Dish Duty</h1>
+      <p>Family Edition — keep the kitchen clean together</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="showAuthTab('login')">Sign In</button>
+      <button class="auth-tab" id="tab-signup" onclick="showAuthTab('signup')">Sign Up</button>
+    </div>
+
+    <div id="auth-error" class="form-error hidden"></div>
+    <div id="auth-success" class="form-success hidden"></div>
+
+    <!-- Login form -->
+    <div id="form-login">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="you@family.com" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <button class="btn btn-primary btn-full" id="login-btn" onclick="doLogin()">Sign In</button>
+    </div>
+
+    <!-- Signup form -->
+    <div id="form-signup" class="hidden">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="signup-email" placeholder="you@family.com" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="signup-password" placeholder="At least 6 characters" autocomplete="new-password" />
+      </div>
+      <button class="btn btn-primary btn-full" id="signup-btn" onclick="doSignup()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     MAIN APP
+════════════════════════════════════════════ -->
+<div id="app-screen" class="hidden">
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <span class="topbar-brand">🫧 Dish <span>Duty</span></span>
+    <div class="topbar-right">
+      <span class="topbar-user" id="topbar-email"></span>
+      <button class="btn btn-secondary btn-sm" onclick="doLogout()">Out</button>
+    </div>
+  </header>
+
+  <!-- Pages -->
+  <main class="main-content">
+
+    <!-- ── TODAY PAGE ── -->
+    <section class="page active" id="page-today">
+      <div class="section-title">Today</div>
+      <p class="section-sub" id="today-date-display"></p>
+
+      <!-- Hero: who's on duty -->
+      <div class="today-hero" id="today-hero">
+        <div class="label">On Dish Duty</div>
+        <div class="person-name" id="today-person">—</div>
+        <div class="date-str" id="today-date-str"></div>
+        <div class="status-pill" id="today-status">⏳ Pending</div>
+      </div>
+
+      <!-- Completion message (shown when done) -->
+      <div class="card hidden" id="completion-card">
+        <div class="completion-msg">
+          <div class="emoji">✨</div>
+          <h3>All done — great job!</h3>
+          <p>The kitchen is clean and sparkling. See you tomorrow.</p>
+        </div>
+        <div id="today-photo-preview" class="hidden" style="margin-top:12px;">
+          <img id="today-done-photo" src="" alt="Today's proof" style="border-radius:var(--radius-sm);width:100%;" />
+        </div>
+      </div>
+
+      <!-- Checklist + photo (shown when pending) -->
+      <div id="pending-section">
+        <div class="card">
+          <div class="card-title">Checklist</div>
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span>Progress</span><span id="check-count">0 / 6</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+          </div>
+          <ul class="checklist" id="checklist"></ul>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Photo Proof</div>
+          <p class="txt-muted" style="font-size:13px;margin-bottom:12px;">
+            A quick photo confirms the kitchen is clean. Required before marking done.
+          </p>
+
+          <div class="photo-upload-area" id="upload-area" onclick="document.getElementById('photo-input').click()">
+            <div class="upload-icon">📸</div>
+            <p>Tap to take a photo or upload</p>
+          </div>
+          <input type="file" id="photo-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelect(event)" />
+
+          <div class="photo-preview hidden" id="photo-preview-wrap">
+            <img id="photo-preview-img" src="" alt="Preview" />
+          </div>
+
+          <button class="btn btn-green btn-full" id="mark-done-btn" onclick="markAsDone()" style="margin-top:12px;" disabled>
+            ✓ Mark as Done
+          </button>
+          <p class="txt-muted" style="font-size:12px;text-align:center;margin-top:8px;" id="done-hint">
+            Upload a photo to enable this button.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SCHEDULE PAGE ── -->
+    <section class="page" id="page-schedule">
+      <div class="section-title">This Week</div>
+      <p class="section-sub">7-day rotation overview</p>
+
+      <div class="week-grid" id="week-grid"></div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">Legend</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <span class="badge badge-green">✓ Done</span>
+          <span class="badge badge-red">✗ Missed</span>
+          <span class="badge badge-amber">◉ Today</span>
+          <span class="badge badge-blue">◌ Upcoming</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── HISTORY PAGE ── -->
+    <section class="page" id="page-history">
+      <div class="section-title">History</div>
+      <p class="section-sub">All completed days</p>
+      <div id="history-list">
+        <div class="card"><p class="txt-muted">No completions yet.</p></div>
+      </div>
+    </section>
+
+    <!-- ── MEMBERS PAGE ── -->
+    <section class="page" id="page-members">
+      <div class="section-title">Family Members</div>
+      <p class="section-sub">Manage the rotation roster</p>
+
+      <!-- Admin: add member -->
+      <div class="admin-section admin-only" id="add-member-section">
+        <div class="admin-title">⚙ Admin — Add Member</div>
+        <div class="inline-form">
+          <input type="text" id="new-member-name" placeholder="Member name" />
+          <button class="btn btn-primary btn-sm" onclick="addMember()">Add</button>
+        </div>
+      </div>
+
+      <!-- Member list -->
+      <div class="card">
+        <div class="card-title">Roster</div>
+        <div id="members-list"><p class="txt-muted">No members yet.</p></div>
+      </div>
+
+      <!-- Contribution counts -->
+      <div class="card">
+        <div class="card-title">Contributions</div>
+        <div id="contrib-list"><p class="txt-muted">No data yet.</p></div>
+      </div>
+
+      <!-- Admin: override today's duty -->
+      <div class="admin-section admin-only">
+        <div class="admin-title">⚙ Admin — Override Today's Assignment</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="override-member" style="flex:1;padding:8px 12px;border:1.5px solid var(--tan);border-radius:var(--radius-sm);font-size:14px;outline:none;background:var(--cream);">
+            <option value="">Choose member…</option>
+          </select>
+          <button class="btn btn-danger btn-sm" onclick="adminOverrideToday()">Override</button>
+        </div>
+      </div>
+
+      <!-- Admin: reset today -->
+      <div class="admin-section admin-only">
+        <div class="admin-title">⚙ Admin — Reset Today's Entry</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+          Deletes today's completion record so it can be re-submitted.
+        </p>
+        <button class="btn btn-danger btn-sm" onclick="adminResetToday()">Reset Today</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="today"    onclick="showPage('today')">
+      <span class="nav-icon">🏠</span>Today
+    </button>
+    <button class="nav-btn" data-page="schedule" onclick="showPage('schedule')">
+      <span class="nav-icon">📅</span>Schedule
+    </button>
+    <button class="nav-btn" data-page="history" onclick="showPage('history')">
+      <span class="nav-icon">📋</span>History
+    </button>
+    <button class="nav-btn" data-page="members" onclick="showPage('members')">
+      <span class="nav-icon">👨‍👩‍👧</span>Members
+    </button>
+  </nav>
+</div>
+
+<!-- Photo lightbox modal -->
+<div class="modal-backdrop hidden" id="photo-modal" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3 id="modal-title">Photo Proof</h3>
+    <img id="modal-img" src="" alt="Proof photo" />
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════ -->
+<script>
+/* ═══════════════════════════════════════════
+   ⚙️  CONFIGURATION — REPLACE THESE VALUES
+   Get them from: Supabase Dashboard → Project Settings → API
+═══════════════════════════════════════════ */
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';       // e.g. https://xxxx.supabase.co
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY'; // long string starting with eyJ…
+
+/* ═══════════════════════════════════════════
+   GLOBAL STATE
+═══════════════════════════════════════════ */
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let STATE = {
+  user: null,         // Supabase auth user
+  profile: null,      // { id, email, role }
+  members: [],        // [{ id, name }]
+  completions: [],    // today's completion (array, usually 0 or 1 item)
+  checks: [],         // today's checks
+  selectedPhotoFile: null,
+  selectedPhotoURL: null,
+  todayISO: todayISODate(),
+};
+
+/* All 6 chores */
+const CHORES = [
+  'Wash dishes',
+  'Rinse',
+  'Dry and put away',
+  'Wipe counters',
+  'Clean sink',
+  'Take out trash',
+];
+
+/* ═══════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════ */
+function todayISODate() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function formatDate(isoStr) {
+  const d = new Date(isoStr + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+}
+
+function formatDateShort(isoStr) {
+  const d = new Date(isoStr + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+
+/** Who is on duty for a given ISO date based on member list */
+function assignedPerson(isoDate, members) {
+  if (!members.length) return null;
+  const epoch = new Date('2024-01-01').getTime();
+  const dayIndex = Math.floor((new Date(isoDate + 'T00:00:00').getTime() - epoch) / 86400000);
+  return members[((dayIndex % members.length) + members.length) % members.length];
+}
+
+function isAdmin() {
+  return STATE.profile?.role === 'admin';
+}
+
+/* ── UI helpers ── */
+function showEl(id)  { document.getElementById(id)?.classList.remove('hidden'); }
+function hideEl(id)  { document.getElementById(id)?.classList.add('hidden'); }
+
+function showToast(msg, type = '') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast' + (type ? ' toast-' + type : '');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name)?.classList.add('active');
+  document.querySelector(`.nav-btn[data-page="${name}"]`)?.classList.add('active');
+
+  // Refresh content on navigation
+  if (name === 'schedule') renderSchedule();
+  if (name === 'history')  renderHistory();
+  if (name === 'members')  renderMembers();
+}
+
+function applyRoleUI() {
+  // Show/hide admin-only elements
+  const adminEls = document.querySelectorAll('.admin-only');
+  adminEls.forEach(el => {
+    if (isAdmin()) el.classList.remove('hidden');
+    else           el.classList.add('hidden');
+  });
+}
+
+/* ═══════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════ */
+function showAuthTab(tab) {
+  document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('form-signup').classList.toggle('hidden', tab !== 'signup');
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+  hideEl('auth-error'); hideEl('auth-success');
+}
+
+async function doLogin() {
+  const email    = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  if (!email || !password) return showAuthError('Please fill in all fields.');
+
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  btn.disabled = false; btn.textContent = 'Sign In';
+
+  if (error) showAuthError(error.message);
+  // onAuthStateChange handles the rest
+}
+
+async function doSignup() {
+  const email    = document.getElementById('signup-email').value.trim();
+  const password = document.getElementById('signup-password').value;
+  if (!email || !password) return showAuthError('Please fill in all fields.');
+  if (password.length < 6)  return showAuthError('Password must be at least 6 characters.');
+
+  const btn = document.getElementById('signup-btn');
+  btn.disabled = true; btn.textContent = 'Creating account…';
+
+  const { error } = await sb.auth.signUp({ email, password });
+  btn.disabled = false; btn.textContent = 'Create Account';
+
+  if (error) showAuthError(error.message);
+  else {
+    hideEl('auth-error');
+    showEl('auth-success');
+    document.getElementById('auth-success').textContent =
+      'Account created! Check your email to confirm, then sign in.';
+  }
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+}
+
+function showAuthError(msg) {
+  hideEl('auth-success');
+  showEl('auth-error');
+  document.getElementById('auth-error').textContent = msg;
+}
+
+/* ═══════════════════════════════════════════
+   INIT — called after login
+═══════════════════════════════════════════ */
+async function initApp(user) {
+  STATE.user = user;
+  STATE.todayISO = todayISODate();
+
+  document.getElementById('topbar-email').textContent = user.email;
+
+  // Load profile (role)
+  const { data: profile } = await sb
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single();
+
+  // If no profile row yet (race condition), create it
+  if (!profile) {
+    await sb.from('profiles').insert({ id: user.id, email: user.email, role: 'member' });
+    STATE.profile = { id: user.id, email: user.email, role: 'member' };
+  } else {
+    STATE.profile = profile;
+  }
+
+  applyRoleUI();
+
+  // Load all data in parallel
+  await Promise.all([loadMembers(), loadTodayData()]);
+
+  renderToday();
+  hideEl('loading');
+  hideEl('auth-screen');
+  showEl('app-screen');
+}
+
+/* ═══════════════════════════════════════════
+   DATA LOADING
+═══════════════════════════════════════════ */
+async function loadMembers() {
+  const { data, error } = await sb
+    .from('members')
+    .select('*')
+    .order('created_at', { ascending: true });
+
+  STATE.members = data || [];
+}
+
+async function loadTodayData() {
+  const today = STATE.todayISO;
+
+  const [compRes, checkRes] = await Promise.all([
+    sb.from('completions').select('*').eq('date', today).maybeSingle(),
+    sb.from('checks').select('*').eq('date', today),
+  ]);
+
+  STATE.completions = compRes.data ? [compRes.data] : [];
+  STATE.checks      = checkRes.data || [];
+}
+
+/* ═══════════════════════════════════════════
+   RENDER — TODAY
+═══════════════════════════════════════════ */
+function renderToday() {
+  const today   = STATE.todayISO;
+  const members = STATE.members;
+  const comp    = STATE.completions[0] || null;
+  const assigned = assignedPerson(today, members);
+
+  // Date display
+  document.getElementById('today-date-display').textContent = formatDate(today);
+  document.getElementById('today-date-str').textContent = formatDate(today);
+  document.getElementById('today-person').textContent =
+    assigned ? assigned.name : 'No one (add members!)';
+
+  if (comp) {
+    // Day is done
+    document.getElementById('today-hero').className = 'today-hero done-hero';
+    document.getElementById('today-status').textContent = '✓ Done';
+    showEl('completion-card');
+    hideEl('pending-section');
+
+    if (comp.photo_url) {
+      showEl('today-photo-preview');
+      document.getElementById('today-done-photo').src = comp.photo_url;
+    }
+  } else {
+    // Day is pending
+    document.getElementById('today-hero').className = 'today-hero';
+    document.getElementById('today-status').textContent = '⏳ Pending';
+    hideEl('completion-card');
+    showEl('pending-section');
+    renderChecklist();
+  }
+}
+
+function renderChecklist() {
+  const today   = STATE.todayISO;
+  const checks  = STATE.checks;
+  const ul      = document.getElementById('checklist');
+  ul.innerHTML  = '';
+
+  let doneCount = 0;
+
+  CHORES.forEach((chore, idx) => {
+    const existing = checks.find(c => c.chore_index === idx);
+    const isDone   = existing?.done || false;
+    if (isDone) doneCount++;
+
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <input type="checkbox" class="check-box" id="chore-${idx}" ${isDone ? 'checked' : ''}
+             onchange="toggleChore(${idx}, this.checked)" />
+      <label for="chore-${idx}" class="check-label ${isDone ? 'done' : ''}">${chore}</label>
+    `;
+    ul.appendChild(li);
+  });
+
+  // Update progress
+  const pct = Math.round((doneCount / CHORES.length) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('check-count').textContent = `${doneCount} / ${CHORES.length}`;
+}
+
+async function toggleChore(idx, checked) {
+  const today = STATE.todayISO;
+  const existing = STATE.checks.find(c => c.chore_index === idx);
+
+  if (existing) {
+    await sb.from('checks').update({ done: checked }).eq('id', existing.id);
+    existing.done = checked;
+  } else {
+    const { data } = await sb.from('checks').insert({ date: today, chore_index: idx, done: checked }).select().single();
+    if (data) STATE.checks.push(data);
+  }
+
+  renderChecklist();
+}
+
+/* ═══════════════════════════════════════════
+   PHOTO HANDLING
+═══════════════════════════════════════════ */
+function handlePhotoSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  STATE.selectedPhotoFile = file;
+  STATE.selectedPhotoURL  = URL.createObjectURL(file);
+
+  // Show preview
+  document.getElementById('photo-preview-img').src = STATE.selectedPhotoURL;
+  showEl('photo-preview-wrap');
+  hideEl('upload-area');
+
+  // Enable mark done button
+  document.getElementById('mark-done-btn').disabled = false;
+  document.getElementById('done-hint').textContent = 'Looking good! Hit the button when you\'re ready.';
+}
+
+/* ═══════════════════════════════════════════
+   MARK AS DONE
+═══════════════════════════════════════════ */
+async function markAsDone() {
+  if (!STATE.selectedPhotoFile) {
+    showToast('Please upload a photo first.', 'red');
+    return;
+  }
+
+  const today    = STATE.todayISO;
+  const members  = STATE.members;
+  const assigned = assignedPerson(today, members);
+  const btn      = document.getElementById('mark-done-btn');
+
+  // Prevent duplicate
+  if (STATE.completions.length > 0) {
+    showToast('Already marked as done today!', '');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Uploading…';
+
+  try {
+    // 1. Upload photo to Supabase Storage
+    const ext      = STATE.selectedPhotoFile.name.split('.').pop();
+    const filename = `${today}-${STATE.user.id}.${ext}`;
+    const { error: uploadError } = await sb.storage
+      .from('dish-photos')
+      .upload(filename, STATE.selectedPhotoFile, { upsert: true });
+
+    if (uploadError) throw uploadError;
+
+    // 2. Get public URL
+    const { data: urlData } = sb.storage
+      .from('dish-photos')
+      .getPublicUrl(filename);
+    const photoURL = urlData.publicUrl;
+
+    // 3. Save to photos table
+    await sb.from('photos').upsert({ date: today, image_url: photoURL }, { onConflict: 'date' });
+
+    // 4. Save completion
+    const { error: compError } = await sb.from('completions').insert({
+      date:      today,
+      user_id:   STATE.user.id,
+      person:    assigned ? assigned.name : STATE.user.email,
+      photo_url: photoURL,
+    });
+
+    if (compError) throw compError;
+
+    // 5. Update state and re-render
+    await loadTodayData();
+    renderToday();
+    showToast('All done — great work! ✨', 'green');
+
+  } catch (err) {
+    console.error(err);
+    showToast('Something went wrong: ' + err.message, 'red');
+    btn.disabled = false;
+    btn.textContent = '✓ Mark as Done';
+  }
+}
+
+/* ═══════════════════════════════════════════
+   RENDER — SCHEDULE (7-day week)
+═══════════════════════════════════════════ */
+async function renderSchedule() {
+  const grid    = document.getElementById('week-grid');
+  const today   = new Date(STATE.todayISO + 'T00:00:00');
+  const start   = new Date(today); start.setDate(today.getDate() - today.getDay()); // Sunday
+
+  // Load all completions for this week
+  const dates = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    dates.push(d.toISOString().split('T')[0]);
+  }
+
+  const { data: weekComps } = await sb
+    .from('completions')
+    .select('*')
+    .in('date', dates);
+
+  const compMap = {};
+  (weekComps || []).forEach(c => { compMap[c.date] = c; });
+
+  grid.innerHTML = '';
+  const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  dates.forEach((isoDate, i) => {
+    const isToday  = isoDate === STATE.todayISO;
+    const isPast   = isoDate < STATE.todayISO;
+    const comp     = compMap[isoDate];
+    const assigned = assignedPerson(isoDate, STATE.members);
+
+    let cls = 'week-day';
+    if (isToday) cls += ' today-col';
+    else if (comp) cls += ' done-col';
+    else if (isPast) cls += ' missed-col';
+
+    const dayNum = parseInt(isoDate.split('-')[2]);
+    let statusIcon = comp ? '✓' : (isPast ? '✗' : (isToday ? '◉' : '◌'));
+
+    let thumbHTML = '';
+    if (comp?.photo_url) {
+      thumbHTML = `<img class="day-thumb" src="${comp.photo_url}" alt="proof"
+        onclick="openPhotoModal('${comp.photo_url}', '${formatDateShort(isoDate)}')" style="cursor:pointer;" />`;
+    } else {
+      thumbHTML = `<div class="day-status">${statusIcon}</div>`;
+    }
+
+    grid.innerHTML += `
+      <div class="${cls}">
+        <div class="day-label">${DAY_NAMES[i]}</div>
+        <div class="day-num">${dayNum}</div>
+        ${thumbHTML}
+        <div class="day-name">${assigned ? assigned.name.split(' ')[0] : '—'}</div>
+      </div>
+    `;
+  });
+}
+
+/* ═══════════════════════════════════════════
+   RENDER — HISTORY
+═══════════════════════════════════════════ */
+async function renderHistory() {
+  const list = document.getElementById('history-list');
+  list.innerHTML = '<div class="card"><p class="txt-muted">Loading…</p></div>';
+
+  const { data: comps } = await sb
+    .from('completions')
+    .select('*')
+    .order('date', { ascending: false })
+    .limit(isAdmin() ? 1000 : 30);
+
+  if (!comps || comps.length === 0) {
+    list.innerHTML = '<div class="card"><p class="txt-muted">No completions yet.</p></div>';
+    return;
+  }
+
+  // For each completion, get checks
+  const dates = comps.map(c => c.date);
+  const { data: allChecks } = await sb
+    .from('checks')
+    .select('*')
+    .in('date', dates);
+
+  const checksByDate = {};
+  (allChecks || []).forEach(ch => {
+    if (!checksByDate[ch.date]) checksByDate[ch.date] = [];
+    checksByDate[ch.date].push(ch);
+  });
+
+  list.innerHTML = '';
+  comps.forEach(comp => {
+    const dayChecks = checksByDate[comp.date] || [];
+    const doneCount = dayChecks.filter(c => c.done).length;
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const thumbHTML = comp.photo_url
+      ? `<img class="history-thumb" src="${comp.photo_url}" alt="proof"
+           onclick="openPhotoModal('${comp.photo_url}', '${comp.person}')" style="cursor:pointer;" />`
+      : `<div class="history-thumb-empty">🍽️</div>`;
+
+    card.innerHTML = `
+      <div class="history-item">
+        ${thumbHTML}
+        <div class="history-info">
+          <div class="h-date">${formatDateShort(comp.date)}</div>
+          <h4>${comp.person}</h4>
+          <div class="h-checks">
+            ${doneCount} / ${CHORES.length} chores checked
+          </div>
+          <div style="margin-top:6px;">
+            <span class="badge badge-green">✓ Completed</span>
+          </div>
+        </div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   RENDER — MEMBERS
+═══════════════════════════════════════════ */
+async function renderMembers() {
+  await loadMembers();
+
+  // Load completions for contribution counts
+  const { data: allComps } = await sb.from('completions').select('person');
+  const countMap = {};
+  (allComps || []).forEach(c => {
+    countMap[c.person] = (countMap[c.person] || 0) + 1;
+  });
+
+  // Populate override select
+  const sel = document.getElementById('override-member');
+  sel.innerHTML = '<option value="">Choose member…</option>';
+  STATE.members.forEach(m => {
+    sel.innerHTML += `<option value="${m.name}">${m.name}</option>`;
+  });
+
+  // Members list
+  const listEl = document.getElementById('members-list');
+  if (STATE.members.length === 0) {
+    listEl.innerHTML = '<p class="txt-muted">No members yet. Add one above.</p>';
+  } else {
+    listEl.innerHTML = '';
+    STATE.members.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'member-row';
+      const initial = m.name.charAt(0).toUpperCase();
+      row.innerHTML = `
+        <div class="member-avatar">${initial}</div>
+        <div class="member-info">
+          <div class="m-name">${m.name}</div>
+        </div>
+        <div class="member-actions admin-only">
+          <button class="btn btn-danger btn-sm" onclick="deleteMember('${m.id}', '${m.name}')">Remove</button>
+        </div>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  // Contributions
+  const contribEl = document.getElementById('contrib-list');
+  if (STATE.members.length === 0) {
+    contribEl.innerHTML = '<p class="txt-muted">No members yet.</p>';
+  } else {
+    contribEl.innerHTML = '';
+    STATE.members.forEach(m => {
+      const count = countMap[m.name] || 0;
+      const row = document.createElement('div');
+      row.className = 'member-row';
+      const initial = m.name.charAt(0).toUpperCase();
+      row.innerHTML = `
+        <div class="member-avatar">${initial}</div>
+        <div class="member-info">
+          <div class="m-name">${m.name}</div>
+          <div class="m-count">${count} time${count !== 1 ? 's' : ''} completed</div>
+        </div>
+        <span class="badge ${count > 0 ? 'badge-green' : 'badge-amber'}">${count}</span>
+      `;
+      contribEl.appendChild(row);
+    });
+  }
+
+  applyRoleUI();
+}
+
+/* ═══════════════════════════════════════════
+   MEMBERS CRUD
+═══════════════════════════════════════════ */
+async function addMember() {
+  if (!isAdmin()) return showToast('Admin only.', 'red');
+  const input = document.getElementById('new-member-name');
+  const name  = input.value.trim();
+  if (!name) return showToast('Enter a name.', 'red');
+
+  const { error } = await sb.from('members').insert({ name });
+  if (error) return showToast(error.message, 'red');
+
+  input.value = '';
+  showToast(`${name} added to the roster!`, 'green');
+  await renderMembers();
+  await loadMembers();
+  renderToday();
+}
+
+async function deleteMember(id, name) {
+  if (!isAdmin()) return showToast('Admin only.', 'red');
+  if (!confirm(`Remove ${name} from the roster?`)) return;
+
+  const { error } = await sb.from('members').delete().eq('id', id);
+  if (error) return showToast(error.message, 'red');
+
+  showToast(`${name} removed.`, '');
+  await renderMembers();
+  await loadMembers();
+  renderToday();
+}
+
+/* ═══════════════════════════════════════════
+   ADMIN ACTIONS
+═══════════════════════════════════════════ */
+async function adminOverrideToday() {
+  if (!isAdmin()) return showToast('Admin only.', 'red');
+  const sel = document.getElementById('override-member');
+  const name = sel.value;
+  if (!name) return showToast('Choose a member first.', 'red');
+
+  const today = STATE.todayISO;
+
+  // Remove any existing completion for today
+  await sb.from('completions').delete().eq('date', today);
+
+  // Insert a fresh completion override (no photo, no checks)
+  const { error } = await sb.from('completions').insert({
+    date:    today,
+    user_id: STATE.user.id,
+    person:  name,
+  });
+
+  if (error) return showToast(error.message, 'red');
+
+  showToast(`Today's duty overridden to ${name}.`, 'green');
+  await loadTodayData();
+  renderToday();
+}
+
+async function adminResetToday() {
+  if (!isAdmin()) return showToast('Admin only.', 'red');
+  if (!confirm("Reset today's entry? This will delete today's completion.")) return;
+
+  const today = STATE.todayISO;
+  await sb.from('completions').delete().eq('date', today);
+  await sb.from('checks').delete().eq('date', today);
+  await sb.from('photos').delete().eq('date', today);
+
+  // Clear local state
+  STATE.completions = [];
+  STATE.checks      = [];
+  STATE.selectedPhotoFile = null;
+  STATE.selectedPhotoURL  = null;
+
+  // Reset photo UI
+  document.getElementById('photo-input').value = '';
+  document.getElementById('photo-preview-img').src = '';
+  hideEl('photo-preview-wrap');
+  showEl('upload-area');
+  document.getElementById('mark-done-btn').disabled = true;
+  document.getElementById('done-hint').textContent = 'Upload a photo to enable this button.';
+
+  renderToday();
+  showToast('Today has been reset.', 'green');
+}
+
+/* ═══════════════════════════════════════════
+   PHOTO MODAL
+═══════════════════════════════════════════ */
+function openPhotoModal(url, title) {
+  document.getElementById('modal-img').src   = url;
+  document.getElementById('modal-title').textContent = title || 'Photo Proof';
+  document.getElementById('photo-modal').classList.remove('hidden');
+}
+function closeModal() {
+  document.getElementById('photo-modal').classList.add('hidden');
+}
+
+/* ═══════════════════════════════════════════
+   AUTH STATE LISTENER — main entry point
+═══════════════════════════════════════════ */
+sb.auth.onAuthStateChange(async (event, session) => {
+  if (session?.user) {
+    await initApp(session.user);
+  } else {
+    // Logged out
+    STATE = { user:null, profile:null, members:[], completions:[], checks:[],
+              selectedPhotoFile:null, selectedPhotoURL:null, todayISO: todayISODate() };
+    hideEl('loading');
+    hideEl('app-screen');
+    showEl('auth-screen');
+  }
+});
+</script>
+
+</body>
+</html>
